@@ -1,0 +1,182 @@
+---
+import { BOOKING_URL, CONTACT_EMAIL } from '../config';
+
+interface Props {
+  buttonClass?: 'btn-amber' | 'btn-blue' | 'btn-dark';
+  buttonText?: string;
+  interest?: string;
+  source?: string;
+}
+const {
+  buttonClass = 'btn-dark',
+  buttonText = 'Send enquiry',
+  interest = '',
+  source = Astro.url.pathname,
+} = Astro.props;
+
+const interests = [
+  { value: 'peppol-ap', label: 'Peppol Access Point / AS4 / SMP' },
+  { value: 'peppol-sender', label: 'Peppol sending or receiving (ERP / SaaS)' },
+  { value: 'mandate-be-fr-de', label: 'EU mandate (Belgium / France / Germany)' },
+  { value: 'uae', label: 'UAE PINT AE (2027)' },
+  { value: 'singapore', label: 'Singapore InvoiceNow / IRAS C5' },
+  { value: 'malaysia', label: 'Malaysia MyInvois' },
+  { value: 'zatca', label: 'Saudi ZATCA Phase 2' },
+  { value: 'ksef', label: 'Poland KSeF' },
+  { value: 'partner', label: 'White-label partner (ERP / integrator)' },
+  { value: 'connector', label: 'Hosted connector (early access)' },
+  { value: 'other', label: 'Something else' },
+];
+---
+<form class="lead-form" data-lead-form data-email={CONTACT_EMAIL} action="/api/lead" method="post" novalidate>
+  <input type="hidden" name="source" value={source}>
+  <div class="lf-hp" aria-hidden="true">
+    <label>Leave empty <input type="text" name="website" tabindex="-1" autocomplete="off"></label>
+  </div>
+  <div class="lf-grid">
+    <label class="lf-field">
+      <span>Name</span>
+      <input type="text" name="name" required maxlength="120" autocomplete="name">
+    </label>
+    <label class="lf-field">
+      <span>Work email</span>
+      <input type="email" name="email" required maxlength="200" autocomplete="email">
+    </label>
+    <label class="lf-field">
+      <span>Company</span>
+      <input type="text" name="company" maxlength="160" autocomplete="organization">
+    </label>
+    <label class="lf-field">
+      <span>Country / mandate</span>
+      <select name="interest" required>
+        <option value="">Select…</option>
+        {interests.map(i => <option value={i.value} selected={i.value === interest}>{i.label}</option>)}
+      </select>
+    </label>
+    <label class="lf-field">
+      <span>ERP / billing system</span>
+      <input type="text" name="system" maxlength="160" placeholder="e.g. SAP, Dynamics, Odoo, custom .NET">
+    </label>
+    <label class="lf-field">
+      <span>Go-live deadline</span>
+      <select name="deadline">
+        <option value="">Select…</option>
+        <option value="overdue">Already overdue</option>
+        <option value="0-3m">Within 3 months</option>
+        <option value="3-6m">3–6 months</option>
+        <option value="6-12m">6–12 months</option>
+        <option value="exploring">Just exploring</option>
+      </select>
+    </label>
+    <label class="lf-field lf-wide">
+      <span>What is blocking you?</span>
+      <textarea name="message" rows="4" maxlength="4000" placeholder="Error codes, document types, participant IDs, volumes — anything concrete helps."></textarea>
+    </label>
+  </div>
+  <div class="lf-actions">
+    <button type="submit" class:list={['btn', buttonClass]}>{buttonText}</button>
+    {BOOKING_URL && <a href={BOOKING_URL} class="btn-ghost" target="_blank" rel="noopener">Book a 20-min call</a>}
+  </div>
+  <p class="lf-note">Reply within one business day with a written first read. NDA on request. No newsletter.</p>
+  <p class="lf-status" role="status" aria-live="polite"></p>
+</form>
+
+<style>
+.lead-form {
+  max-width: 760px; margin: 1.5rem auto 0; text-align: left;
+  background: var(--surface); border: 1.5px solid var(--border-strong);
+  border-radius: 6px; box-shadow: var(--shadow-md); padding: 1.8rem;
+}
+.lf-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem 1.2rem; }
+.lf-field { display: flex; flex-direction: column; gap: 0.35rem; }
+.lf-field span {
+  font-family: var(--font-mono); font-size: 0.66rem; font-weight: 500;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted);
+}
+.lf-field input, .lf-field select, .lf-field textarea {
+  font: inherit; font-size: 0.92rem; color: var(--text-primary);
+  background: var(--bg); border: 1.5px solid var(--border-strong);
+  border-radius: 4px; padding: 0.6rem 0.75rem; width: 100%;
+}
+.lf-field input:focus, .lf-field select:focus, .lf-field textarea:focus {
+  outline: 2px solid var(--pep-accent); outline-offset: 1px;
+}
+.lf-field textarea { resize: vertical; min-height: 6rem; }
+.lf-wide { grid-column: 1 / -1; }
+.lf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.lf-actions { display: flex; gap: 1rem; flex-wrap: wrap; align-items: center; margin-top: 1.3rem; }
+.lf-actions button { border: none; cursor: pointer; font: inherit; }
+.lf-actions button[disabled] { opacity: 0.6; cursor: wait; }
+.lf-note { font-size: 0.78rem; color: var(--text-muted); margin-top: 0.9rem; }
+.lf-status { font-size: 0.9rem; font-weight: 500; margin-top: 0.5rem; min-height: 1.2em; }
+.lf-status.ok { color: #15803D; }
+.lf-status.err { color: #B91C1C; }
+@media (max-width: 700px) {
+  .lf-grid { grid-template-columns: 1fr; }
+  .lead-form { padding: 1.2rem; }
+}
+</style>
+
+<script is:inline>
+(function () {
+  if (window.__leadFormInit) return;
+  window.__leadFormInit = true;
+
+  function mailtoFallback(form, data) {
+    var lines = [
+      'Name: ' + data.name,
+      'Email: ' + data.email,
+      'Company: ' + (data.company || '-'),
+      'Interest: ' + (data.interest || '-'),
+      'System: ' + (data.system || '-'),
+      'Deadline: ' + (data.deadline || '-'),
+      'Page: ' + (data.source || '-'),
+      '',
+      data.message || ''
+    ];
+    var subject = 'Peppwise enquiry - ' + (data.interest || 'general') + (data.company ? ' - ' + data.company : '');
+    window.location.href = 'mailto:' + form.dataset.email +
+      '?subject=' + encodeURIComponent(subject) +
+      '&body=' + encodeURIComponent(lines.join('\n'));
+  }
+
+  function init() { document.querySelectorAll('form[data-lead-form]').forEach(function (form) {
+    var status = form.querySelector('.lf-status');
+    var button = form.querySelector('button[type="submit"]');
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      status.className = 'lf-status';
+      if (!form.checkValidity()) {
+        status.textContent = 'Please add your name, a valid work email and the country or mandate.';
+        status.classList.add('err');
+        form.reportValidity();
+        return;
+      }
+      var data = Object.fromEntries(new FormData(form).entries());
+      button.disabled = true;
+      status.textContent = 'Sending…';
+
+      fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data)
+      })
+        .then(function (res) {
+          if (!res.ok) throw new Error('HTTP ' + res.status);
+          status.textContent = 'Received. You will get a written first read within one business day.';
+          status.classList.add('ok');
+          form.reset();
+        })
+        .catch(function () {
+          status.textContent = 'Opening your email client so the enquiry still reaches us…';
+          mailtoFallback(form, data);
+        })
+        .finally(function () { button.disabled = false; });
+    });
+  }); }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
+</script>

@@ -1,0 +1,127 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Contact from '../components/Contact.astro';
+import Flag from '../components/Flag.astro';
+
+const cases = [
+  {
+    id: 'peppol-ap',
+    flag: 'sg',
+    tag: 'Peppol Access Point · Singapore',
+    title: 'Peppol AS4 Access Point through the OpenPeppol testbed on first submission',
+    client: 'Regional e-invoicing service provider',
+    challenge:
+      'The provider needed its own certified Peppol Access Point for Singapore InvoiceNow, including the IRAS C5 GST reporting corner. AS4 signing and encryption, SMP/SML discovery and PKI handling all had to pass OpenPeppol conformance before any production traffic.',
+    approach: [
+      'AS4 send and receive built to the Peppol AS4 profile: WS-Security signing and encryption, receipts and error signals',
+      'SBDH envelope handling and PINT SG validation with Schematron before send',
+      'SMP registration and SML lookup flow, with test and production PKI kept strictly separate',
+      'Structured logging of every message, receipt and error code for conformance evidence',
+    ],
+    outcome: [
+      '100% first-submission pass rate on the OpenPeppol testbed',
+      'Production send and receive for Singapore InvoiceNow, with IRAS C5 workstreams',
+      'Runbook for certificate renewal, SMP updates and monthly TSR/EUSR reporting',
+    ],
+    stack: 'C# / ASP.NET · SQL Server · AS4 / ebMS3 · WS-Security · UBL / PINT SG',
+  },
+  {
+    id: 'myinvois-scale',
+    flag: 'my',
+    tag: 'Malaysia MyInvois · Hospitality',
+    title: 'MyInvois e-invoicing for 150+ hotel properties at 50K+ transactions a day',
+    client: 'Multi-brand hospitality operator',
+    challenge:
+      'Hotels issue invoices from property-management and point-of-sale systems that were never designed for real-time tax clearance. Every folio, F&B check and consolidated B2C batch had to be mapped, submitted and validated by IRBM without slowing checkout.',
+    approach: [
+      'E-invoicing suite built from scratch between Oracle PMS/POS and the MyInvois API',
+      'Asynchronous submission queue with retries, so checkout is never blocked on IRBM latency',
+      'Mapping for consolidated B2C invoices, self-billed documents, credit and debit notes and multi-tax lines',
+      'Handling of the 72-hour cancellation window and IRBM rejections, with operator-facing status views',
+    ],
+    outcome: [
+      'Production across 150+ properties',
+      '50K+ transactions a day submitted and validated',
+      'Repeatable property onboarding instead of per-hotel custom work',
+    ],
+    stack: 'C# / .NET · SQL Server · MyInvois REST API · UBL 2.1 JSON/XML · Oracle PMS/POS',
+  },
+  {
+    id: 'uae-review',
+    flag: 'ae',
+    tag: 'UAE PINT AE · Architecture review',
+    title: 'UAE PINT AE maturity review and remediation plan ahead of the 2027 mandate',
+    client: 'Peppol service provider expanding into the UAE',
+    challenge:
+      'An existing Access Point had to be extended for the UAE five-corner model and the PINT AE specification before the pilot and the January 2027 Phase 1 deadline. The team needed to know what would break, in what order to fix it, and what could reuse existing Peppol components.',
+    approach: [
+      'Review of AS4 configuration, SML/SMP discovery and certificate handling against the UAE requirements',
+      'PINT AE mapping gap analysis: identifiers, tax categories, mandatory UAE fields',
+      'Testbed readiness check against OpenPeppol conformance scenarios',
+      'Prioritised remediation backlog with effort estimates and acceptance tests',
+    ],
+    outcome: [
+      'Written maturity report with ranked gaps by risk and effort',
+      'Remediation plan the in-house team could run without outside staffing',
+      'Shared component design, so Singapore and UAE run on one pipeline',
+    ],
+    stack: 'Peppol AS4 · SML/SMP · PINT AE · Schematron · PKI',
+  },
+];
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "Peppwise case studies",
+  "url": "https://www.peppwise.com/case-studies",
+  "description": "Anonymised e-invoicing delivery case studies: Peppol Access Point certification, MyInvois at scale and UAE PINT AE readiness.",
+  "publisher": { "@type": "Organization", "name": "Peppwise", "url": "https://www.peppwise.com" }
+};
+---
+<BaseLayout
+  title="E-Invoicing Case Studies: Peppol AP, MyInvois at Scale, UAE PINT AE | Peppwise"
+  description="Anonymised delivery case studies: a Peppol AS4 Access Point that passed the OpenPeppol testbed on first submission, MyInvois for 150+ hotels at 50K+ transactions a day, and a UAE PINT AE readiness review."
+  path="/case-studies"
+  active="case-studies"
+  jsonLd={jsonLd}
+>
+
+<section class="page-hero">
+  <div class="page-tag">Case studies</div>
+  <h1>Shipped into production. <em>Not slideware.</em></h1>
+  <p class="lead">Three engagements across Peppol and clearance mandates. Client names are withheld under NDA. Technical detail and outcomes are as delivered.</p>
+  <div class="hero-btns">
+    {cases.map(c => <a href={`#${c.id}`} class="btn-ghost"><Flag code={c.flag} /> {c.tag.split(' · ')[0]}</a>)}
+  </div>
+</section>
+
+{cases.map((c, i) => (
+  <div class:list={['section-wrap', { alt: i % 2 === 0 }]} id={c.id}>
+    <div class="inner">
+      <div class="eyebrow eyebrow-amber reveal">{c.tag}</div>
+      <h2 class="reveal" style="max-width:28ch;">{c.title}</h2>
+      <p class="reviewed-note reveal" style="margin:0 0 1.6rem;">Client: {c.client} · Name withheld under NDA</p>
+      <div class="grid-3 reveal-group">
+        <div class="card reveal">
+          <div class="card-meta">01 · Challenge</div>
+          <p>{c.challenge}</p>
+        </div>
+        <div class="card reveal">
+          <div class="card-meta">02 · Approach</div>
+          <ul class="help-list" style="margin-top:0;">{c.approach.map(a => <li style="font-size:0.86rem;color:var(--text-muted);">{a}</li>)}</ul>
+        </div>
+        <div class="card card-amber reveal">
+          <div class="card-meta">03 · Outcome</div>
+          <ul class="help-list" style="margin-top:0;">{c.outcome.map(o => <li style="font-size:0.9rem;font-weight:500;">{o}</li>)}</ul>
+        </div>
+      </div>
+      <p class="reviewed-note reveal">Stack: {c.stack}</p>
+    </div>
+  </div>
+))}
+
+<Contact eyebrowClass="eyebrow-amber" buttonClass="btn-amber" buttonText="Discuss your project">
+  <Fragment slot="heading">Want the same <em>outcome?</em></Fragment>
+  <Fragment slot="lead">Most engagements start with a paid gap scan: a written report inside a week, with fixed-price options for the fix. Software vendors and integrators can engage us white-label.</Fragment>
+</Contact>
+</BaseLayout>
