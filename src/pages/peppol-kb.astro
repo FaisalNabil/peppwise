@@ -69,6 +69,22 @@ const jsonLd = {
             "@type": "Answer",
             "text": "MLS (Message Level Status) is the Peppol mechanism for reporting delivery and processing status of a document after AS4 receipt. Access Points must register the MLS document type and meet send/receive deadlines as OpenPeppol rolls the requirement into production."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is an SBDH in Peppol?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "The Standard Business Document Header wraps the UBL payload with Peppol routing metadata: sender and receiver participant IDs, document type, process ID, and sender country. A valid invoice with a broken SBDH still fails the Peppol exchange."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What are Peppol TSR and EUSR reports?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Certified Peppol Service Providers submit a monthly Transaction Statistics Report and End User Statistics Report to OpenPeppol. Both cover production exchanges, must be sent within 15 days after month end, and are required even in a month with no invoices."
+          }
         }
       ]
     }
@@ -78,8 +94,8 @@ const jsonLd = {
 <BaseLayout
   title="Peppol Knowledge Base — Access Point, SMP, SML, AS4, C4 vs C5, DCTCE | Peppwise"
   ogTitle="Peppol Knowledge Base — Access Point, SMP, SML, AS4 | Peppwise"
-  description="Plain-English guide to Peppol: Access Points, SMP/SML routing, AS4 protocol, Pre/Post Award, eDelivery, the C4 vs C5 corner models, and the UAE's DCTCE framework — by someone who has built it."
-  ogDescription="Plain-English explanations of the Peppol network written by someone who has built it. Covers Access Points, SMP, SML, AS4, Pre Award, Post Award, and eDelivery."
+  description="Plain-English guide to Peppol: Access Points, SMP/SML routing, AS4, SBDH, Schematron, MLS, Peppol Reporting, PKI, C4 vs C5, and UAE DCTCE — by someone who has built it."
+  ogDescription="Plain-English explanations of the Peppol network written by someone who has built it. Covers Access Points, SMP, SML, AS4, SBDH, Schematron, reporting, and C5."
   path="/peppol-kb"
   active="peppol-kb"
   jsonLd={jsonLd}
@@ -228,6 +244,11 @@ const jsonLd = {
       <a href="#pint">PINT vs BIS</a>
       <a href="#mls">MLS</a>
       <a href="#c5-sg">SG C5 pipeline</a>
+      <a href="#sbdh">SBDH</a>
+      <a href="#responses">IR · MLR · MLS</a>
+      <a href="#schematron">Schematron</a>
+      <a href="#reporting">Peppol Reporting</a>
+      <a href="#pki">Peppol PKI</a>
     </nav>
   </div>
 </div>
@@ -321,13 +342,13 @@ const jsonLd = {
     <div class="kb-article-body reveal">
       <p>The <strong>SML (Service Metadata Locator)</strong> is the top-level DNS-like directory for the entire Peppol network. It maps Peppol Participant IDs to the SMP that holds their registration record.</p>
       <p>When a sending Access Point needs to route a document, it first asks the SML: "which SMP holds the record for this Peppol ID?" The SML responds with the hostname of the relevant SMP. The AP then queries that SMP directly to get the full delivery details.</p>
-      <p>The SML is operated by OpenPeppol and works via DNS — Peppol IDs are hashed and looked up as DNS subdomains under the <code style="font-size:0.85em;background:var(--bg-3);padding:1px 5px;border-radius:3px;">edelivery.peppol.eu</code> zone. This means the lookup is essentially a DNS resolution — fast, globally distributed, and stateless.</p>
+      <p>The SML is operated by OpenPeppol and works via DNS — Peppol IDs are hashed and looked up as DNS subdomains under the production SML zone (today <code style="font-size:0.85em;background:var(--bg-3);padding:1px 5px;border-radius:3px;">edelivery.tech.ec.europa.eu</code>). This means the lookup is essentially a DNS resolution — fast, globally distributed, and stateless. Test traffic uses a separate SML zone.</p>
     </div>
 
     <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
       <div class="kb-detail-card reveal">
         <h5>How the DNS Lookup Works</h5>
-        <p>Current Peppol discovery uses a DNS <strong>NAPTR</strong> record, not the older CNAME/MD5 pattern. The sending AP hashes the lowercased participant identifier with SHA-256, encodes it (base32, no padding), and queries <code style="font-size:0.73rem;background:var(--bg-3);padding:1px 4px;border-radius:3px;">[hash].iso6523-actorid-upis.&lt;sml-zone&gt;</code>. The NAPTR answer points to the SMP that holds the delivery record. Test and production use different SML zones.</p>
+        <p>Current Peppol discovery uses a DNS <strong>U-NAPTR</strong> record (<code>Meta:SMP</code>), not the older CNAME/MD5 pattern. The sending AP lowercases the full identifier (<code>scheme:value</code>, e.g. <code>0195:sguen123456789a</code>), hashes it with SHA-256, encodes it (base32, no padding), and queries <code style="font-size:0.73rem;background:var(--bg-3);padding:1px 4px;border-radius:3px;">[hash].iso6523-actorid-upis.&lt;sml-zone&gt;</code>. The NAPTR answer is the SMP base URL. Migration from CNAME closed on 1 November 2025.</p>
       </div>
       <div class="kb-detail-card reveal">
         <h5>Operated by OpenPeppol</h5>
@@ -734,6 +755,175 @@ const jsonLd = {
 
     <div class="kb-note kb-note-practice reveal">
       <strong>From practice:</strong> Build C5 as a module beside the Access Point, not as a fork of AS4. One document layer, one C5 reporter, one poller with a call budget. See the <a href="/peppol-singapore" style="color:var(--pep-accent);font-weight:700;">Singapore Access Point page</a>.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 14: SBDH ─── -->
+  <div class="kb-article reveal-group" id="sbdh">
+    <div class="kb-number reveal">14</div>
+    <span class="kb-tag reveal">Envelope</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">SBDH — Standard Business Document Header</h3>
+    <div class="kb-article-body reveal">
+      <p>Peppol does not send a bare UBL invoice over AS4. The business document is wrapped in a <strong>Standard Business Document</strong>. The <strong>SBDH</strong> is the routing header: who sent it, who must receive it, which document type and process apply, and which country the sender sits in.</p>
+      <p>The receiving Access Point reads the SBDH before it opens the invoice. A valid UBL payload with a broken header is still a failed Peppol exchange.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>Sender and Receiver</h5>
+        <p>Both identifiers use authority <code>iso6523-actorid-upis</code> and the full Peppol ID. These are network addresses, not the legal IDs printed on the invoice body.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>DOCUMENTID and PROCESSID</h5>
+        <p><code>DOCUMENTID</code> is the document type identifier. <code>PROCESSID</code> is the process. For PINT billing they must match the CustomizationID family the receiver registered on the SMP.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>COUNTRY_C1</h5>
+        <p>PINT exchanges carry the sender country in business scope. Missing or wrong <code>COUNTRY_C1</code> is a common interoperability fail even when the invoice XML itself validates.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>InstanceIdentifier</h5>
+        <p>The SBDH instance identifier should travel as the AS4 conversation ID. Deduplication at C4 often keys on this value, separate from the AS4 MessageId.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Validate the envelope and the payload as two layers. Teams that only Schematron the invoice still fail partner tests on SBDH authority, process ID, or country scope.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 15: Responses ─── -->
+  <div class="kb-article reveal-group" id="responses">
+    <div class="kb-number reveal">15</div>
+    <span class="kb-tag reveal">Acknowledgements</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Invoice Response, MLR, and MLS</h3>
+    <div class="kb-article-body reveal">
+      <p>Three different “the document arrived” messages exist on Peppol. They share similar XML shapes and overlapping codes. Mixing them is how a status dashboard lies to finance.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>AS4 Receipt</h5>
+        <p>Transport proof that the receiving Access Point accepted the bytes. It says nothing about whether accounts payable posted the invoice.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>MLR — Message Level Response</h5>
+        <p>A Peppol application response about whether the receiving system accepted the business document. Some profiles, including PINT Malaysia, expect this confirmation. Process ID is <code>urn:fdc:peppol.eu:poacc:bis:mlr:3</code>.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Invoice Response (T111)</h5>
+        <p>A buyer-to-seller business reply: accepted, rejected, in process, under query, conditionally accepted, paid. Codes overlap MLR but the intent is commercial, not transport. Process ID is <code>urn:fdc:peppol.eu:poacc:bis:invoice_response:3</code>.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>MLS</h5>
+        <p>Message Level Status is the network status layer OpenPeppol is rolling into production. It is neither an Invoice Response nor a substitute for an AS4 Receipt. See the <a href="#mls" style="color:var(--pep-accent);font-weight:700;">MLS article</a>.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Store Receipt, MLR/MLS, and Invoice Response on separate status fields. A paid Invoice Response is not proof the AS4 hop succeeded, and an AS4 Receipt is not proof the buyer accepted the invoice.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 16: Schematron ─── -->
+  <div class="kb-article reveal-group" id="schematron">
+    <div class="kb-number reveal">16</div>
+    <span class="kb-tag reveal">Validation</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Schematron — Core plus jurisdiction</h3>
+    <div class="kb-article-body reveal">
+      <p>XSD only proves the XML is well-formed UBL. <strong>Schematron</strong> proves the invoice obeys Peppol and country business rules: tax categories, totals, identifier formats, and CustomizationID.</p>
+      <p>PINT validation is additive. Core rules run, then the jurisdiction pack (SG, AE, A-NZ, JP). Skipping the country pack is how a document passes a generic UBL check and still fails at the buyer AP or the tax authority.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>Validate before send</h5>
+        <p>The sending AP should reject fatal Schematron errors before AS4. Discovering the failure after a signed send wastes a receipt trail and a partner complaint.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Validate on receive</h5>
+        <p>The receiving AP should validate inbound documents against the same rule set it advertised on the SMP. Accepting anything that is “close enough UBL” pushes the failure into the ERP.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>BIS vs PINT packs</h5>
+        <p>BIS Billing and PINT are different CustomizationIDs and different rule files. Loading both packs against one invoice produces false failures. Choose the pack from the document, not from a global default.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Keep artefacts current</h5>
+        <p>OpenPeppol and Peppol Authorities publish specialised releases. Cached 2024 rule files will pass invoices that 2026 fatal rules now reject.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Pin Schematron versions in the deploy package and log the artefact version with every validation result. “It failed Schematron” without the rule-set version is not a usable incident record.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 17: Reporting ─── -->
+  <div class="kb-article reveal-group" id="reporting">
+    <div class="kb-number reveal">17</div>
+    <span class="kb-tag reveal">Service Provider duty</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Peppol Reporting — TSR and EUSR</h3>
+    <div class="kb-article-body reveal">
+      <p>Certified Peppol Service Providers must submit two monthly reports to OpenPeppol: the <strong>Transaction Statistics Report (TSR)</strong> and the <strong>End User Statistics Report (EUSR)</strong>. Both have been mandatory since 1 January 2024. They travel as Peppol documents to OpenPeppol’s reporting participant — they are not an email spreadsheet.</p>
+      <p>The reporting period is one UTC calendar month. Both reports must arrive within 15 calendar days of the next month. OpenPeppol reminds on day 11 and flags non-compliance on day 16.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>What TSR counts</h5>
+        <p>Production exchanges that received a positive transport acknowledgement, grouped by document type, process, sender country, receiver country, and direction. No invoice amounts.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>What EUSR counts</h5>
+        <p>Distinct end users served that month, by country and direction. If one customer uses several participant IDs, count the end user once — not once per Peppol ID.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>What does not count</h5>
+        <p>Failed DNS, SMP, or network sends. Test-PKI traffic. The TSR and EUSR documents themselves. Same-AP internal exchanges still count when they are production Peppol exchanges.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Empty months still report</h5>
+        <p>A production AP with zero invoices still submits both reports. Silence is treated as a missing report, not as “nothing to say”.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Count only positively acknowledged production exchanges, close the month on UTC, and keep a replayable extract. Reporting is an Access Point operating duty, not a finance export.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 18: PKI ─── -->
+  <div class="kb-article reveal-group" id="pki">
+    <div class="kb-number reveal">18</div>
+    <span class="kb-tag reveal">Trust</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Peppol PKI — test roots and production roots</h3>
+    <div class="kb-article-body reveal">
+      <p>Every Peppol Access Point and SMP holds certificates issued under the Peppol PKI. The AP certificate signs outbound UserMessages and inbound Receipts. The SMP certificate signs service metadata. Receivers verify the chain before they trust the bytes.</p>
+      <p>Pilot and production are separate hierarchies. Test roots must never sit in a production trust store, and production certificates must never be used against the test network.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>Two certificate jobs</h5>
+        <p>The AP signing certificate proves who sent or receipted the AS4 message. The certificate published on the SMP is what the sender encrypts to. Mixing those roles breaks either signature verification or payload encryption.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>SMP metadata is signed</h5>
+        <p>A sender must verify the SMP response signature and chain it to the Peppol SMP CA. An unsigned or wrongly chained SMP answer is not a routing record.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Rotation is operations</h5>
+        <p>Certificates expire. A silent expiry shows up as “no Peppol endpoint” or signature failures across every partner at once. Track expiry, overlap old and new during rotation, and retest SMP publish after the swap.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Revocation and chain files</h5>
+        <p>Trust stores need the current Peppol roots and intermediates for the environment in use. A missing intermediate looks identical to a partner outage until someone inspects the chain.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Keep test and production keystores physically separate, alert 30 days before expiry, and treat certificate deploy as part of every Access Point release — not as a one-time onboarding step.
     </div>
   </div>
 

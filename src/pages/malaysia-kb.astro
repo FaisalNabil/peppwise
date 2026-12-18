@@ -62,6 +62,14 @@ const jsonLd = {
             "@type": "Answer",
             "text": "IRBM rejects empty arrays on optional collections such as AllowanceCharge. Optional lists must be omitted from the payload entirely rather than sent as empty arrays."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How should a MyInvois line with more than one tax be submitted?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Emit every tax subtotal on the line, including tourism tax category 03, and emit one header tax subtotal per tax type. Do not merge tourism tax into SST or keep only the first category."
+          }
         }
       ]
     }
@@ -70,8 +78,8 @@ const jsonLd = {
 ---
 <BaseLayout
   title="Malaysia e-Invoice Knowledge Base — MyInvois, TIN, MSIC, SVDP | Peppwise"
-  description="Plain-English guide to Malaysia's MyInvois e-invoicing system: TIN/BRN validation, MSIC codes, document versions, field validation rules, consolidated e-Invoices, SVDP, and recent SDK changes — by someone who has built the integration."
-  ogDescription="Plain-English explanations of Malaysia's MyInvois system, written by someone who has built the IRBM integration. Covers TIN/BRN, MSIC, document versions, validation rules, SVDP, and SDK changes."
+  description="Plain-English guide to Malaysia's MyInvois e-invoicing system: TIN/BRN, MSIC, UUID and 72-hour cancel, IRBM math, payload traps, multi-tax lines, self-billed documents, and SDK changes — by someone who has built the integration."
+  ogDescription="Plain-English explanations of Malaysia's MyInvois system, written by someone who has built the IRBM integration. Covers TIN/BRN, UUID lifecycle, IRBM math, payload traps, multi-tax, and self-billed invoices."
   path="/malaysia-kb"
   active="malaysia-kb"
   jsonLd={jsonLd}
@@ -215,6 +223,8 @@ const jsonLd = {
       <a href="#lifecycle">UUID · 72h · notes</a>
       <a href="#math">IRBM math</a>
       <a href="#payload">Payload traps</a>
+      <a href="#multitax">Multi-tax lines</a>
+      <a href="#self-billed">Self-billed</a>
     </nav>
   </div>
 </div>
@@ -664,6 +674,74 @@ const jsonLd = {
 
     <div class="kb-note kb-note-practice reveal">
       <strong>From practice:</strong> Validate payload shape locally: omit empty lists, enforce 72-hour clocks, refuse 004 mixed with other CLASS codes, and recompute totals from IRBM's equations before the first production submit.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 14: Multi-tax ─── -->
+  <div class="kb-article reveal-group" id="multitax">
+    <div class="kb-number reveal">14</div>
+    <span class="kb-tag reveal">Tax</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Multi-tax lines and header tax subtotals</h3>
+    <div class="kb-article-body reveal">
+      <p>A Malaysian line can carry more than one tax. Tourism tax (category 03) often sits beside SST or service tax on the same line. The document header then needs one tax subtotal per tax type, not one rolled-up total under the first category found.</p>
+      <p>IRBM checks that line tax equals taxable amount times rate, and that header tax agrees with the lines. Collapsing two taxes into one category fails both checks even when the payable amount looks right to a human.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>One TaxTotal, many subtotals</h5>
+        <p>On the line, emit every tax subtotal under the line tax total. At the header, emit one subtotal per tax type, summing taxable amount and tax amount across lines of that type.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Do not merge 03 into SST</h5>
+        <p>Tourism tax stays category 03. Adding it into the SST amount hides a required tax type and breaks the header-to-line reconciliation.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>UI that holds one tax</h5>
+        <p>Manual forms and import templates that store a single tax category per line will drop the second tax on save. Re-emit the missing 03 (or other) subtotal from a dedicated field rather than hoping the total still balances.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Taxable base</h5>
+        <p>Each tax is computed on the line taxable amount after discounts and charges. Taxing quantity times price, then also applying a document discount, double-counts the commercial reduction.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Model tax as a list, not a pair of fields. If the mapper cannot represent two categories on one line, the invoice is not ready for MyInvois — fix the model before go-live.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 15: Self-billed ─── -->
+  <div class="kb-article reveal-group" id="self-billed">
+    <div class="kb-number reveal">15</div>
+    <span class="kb-tag reveal">Document types</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Self-billed e-Invoices</h3>
+    <div class="kb-article-body reveal">
+      <p>A <strong>self-billed e-Invoice</strong> is issued by the buyer, not the supplier. Malaysia requires this path for defined cases such as payments to foreign suppliers, agents, and certain individuals where the supplier cannot issue the document. It is still a MyInvois document: TIN rules, signature, UUID, and the 72-hour window all apply.</p>
+      <p>Self-billed is a document type, not a flag on a normal invoice. Mapping a purchase invoice as type 01 and hoping IRBM infers the buyer-issued case is a reject path.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>Parties reverse commercially</h5>
+        <p>The issuer is the buyer. Supplier identity still has to be complete enough for IRBM: TIN, and the registration details the current validation rules require. Foreign suppliers use the identifier types IRBM publishes for non-Malaysian parties.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Same lifecycle</h5>
+        <p>After validation the document gets a UUID. Cancel only inside 72 hours. Later corrections use self-billed credit, debit, or refund notes that reference the original.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Do not reuse sales mapping</h5>
+        <p>Classification, party roles, and invoice type codes differ from a standard sales invoice. Keep a separate mapping branch rather than flipping two fields on the sales template.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Singapore STI is a different animal</h5>
+        <p>InvoiceNow self-billed tax invoices (STI) are a Peppol / IRAS construct. MyInvois self-billed documents follow IRBM types. A multi-country mapper must not share one “self-bill” template across both regimes.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Decide at document creation whether the issuer is supplier or buyer. Retrofitting self-billed onto a sales pipeline after the first IRBM reject is slower than a dedicated type from day one.
     </div>
   </div>
 
