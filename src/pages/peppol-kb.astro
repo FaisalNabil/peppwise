@@ -53,6 +53,22 @@ const jsonLd = {
             "@type": "Answer",
             "text": "DCTCE (Decentralised Continuous Transaction Control and Exchange) is the UAE's e-invoicing framework — a Peppol-based 5-corner model where PINT AE invoices exchange through MoF-Accredited Service Providers while Tax Data Documents are reported to the Federal Tax Authority."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "What is a Singapore Peppol ID (SGUEN, SGUXN, SGGST)?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Singapore participants use scheme 0195. SGUEN is the primary UEN identifier. SGUXN adds a 3-character suffix for extra systems. SGGST is used for GST-registered individuals without a UEN. The participant ID is registered on the InvoiceNow SMP before documents can be received."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What is Peppol MLS?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "MLS (Message Level Status) is the Peppol mechanism for reporting delivery and processing status of a document after AS4 receipt. Access Points must register the MLS document type and meet send/receive deadlines as OpenPeppol rolls the requirement into production."
+          }
         }
       ]
     }
@@ -208,6 +224,10 @@ const jsonLd = {
       <a href="#edelivery">eDelivery</a>
       <a href="#c4-vs-c5">C4 vs C5</a>
       <a href="#dctce">DCTCE / TDD</a>
+      <a href="#participant-id">Peppol ID</a>
+      <a href="#pint">PINT vs BIS</a>
+      <a href="#mls">MLS</a>
+      <a href="#c5-sg">SG C5 pipeline</a>
     </nav>
   </div>
 </div>
@@ -307,7 +327,7 @@ const jsonLd = {
     <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
       <div class="kb-detail-card reveal">
         <h5>How the DNS Lookup Works</h5>
-        <p>The sending AP hashes the receiver's Peppol ID using MD5, then queries a DNS name in the format <code style="font-size:0.73rem;background:var(--bg-3);padding:1px 4px;border-radius:3px;">[hash].iso6523-actorid-upis.edelivery.peppol.eu</code>. The DNS CNAME response points to the SMP hostname.</p>
+        <p>Current Peppol discovery uses a DNS <strong>NAPTR</strong> record, not the older CNAME/MD5 pattern. The sending AP hashes the lowercased participant identifier with SHA-256, encodes it (base32, no padding), and queries <code style="font-size:0.73rem;background:var(--bg-3);padding:1px 4px;border-radius:3px;">[hash].iso6523-actorid-upis.&lt;sml-zone&gt;</code>. The NAPTR answer points to the SMP that holds the delivery record. Test and production use different SML zones.</p>
       </div>
       <div class="kb-detail-card reveal">
         <h5>Operated by OpenPeppol</h5>
@@ -582,6 +602,141 @@ const jsonLd = {
     </div>
   </div>
 
+  <!-- ─── ARTICLE 10: Peppol Participant ID ─── -->
+  <div class="kb-article reveal-group" id="participant-id">
+    <div class="kb-number reveal">10</div>
+    <span class="kb-tag reveal">Identity · Singapore</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Peppol Participant ID — SGUEN, SGUXN, SGGST</h3>
+    <div class="kb-article-body reveal">
+      <p>A <strong>Peppol Participant Identifier</strong> is the address a business uses on the network. In Singapore the ICD scheme is <code style="font-size:0.85em;background:var(--bg-3);padding:1px 5px;border-radius:3px;">0195</code>. The identifier is registered on the InvoiceNow SMP with the document types the participant can receive. Without a live SMP record, other Access Points cannot deliver to you — lookup fails before AS4 even starts.</p>
+      <p>IMDA's registration guide (updated 2026) distinguishes three Singapore identifier shapes. Getting the shape wrong is a common onboarding failure: the UEN may be valid, but the Peppol ID string is not.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>SGUEN</h5>
+        <p>Primary identifier: <code style="font-size:0.75rem;background:var(--bg-3);padding:1px 5px;border-radius:3px;">0195:SGUEN[UEN]</code>. One system that sends from the legal entity typically uses SGUEN. The parent SGUEN must exist before extra identifiers can be added.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>SGUXN</h5>
+        <p>Extension identifier: <code style="font-size:0.75rem;background:var(--bg-3);padding:1px 5px;border-radius:3px;">0195:SGUXN[UEN][suffix]</code>. The suffix is exactly three letters and/or digits. Used when a billing agent or an extra system needs its own Peppol ID rather than sharing the primary SGUEN.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>SGGST</h5>
+        <p>For GST-registered individuals without a UEN: <code style="font-size:0.75rem;background:var(--bg-3);padding:1px 5px;border-radius:3px;">0195:SGGST[GST number]</code>. Once SGGST is registered, SGUXN is not used for that party.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>KYC / Corppass</h5>
+        <p>New Singapore participants complete SMP KYC. Production InvoiceNow SMP onboarding for new SGUEN records is Corppass-based. Extra SGUXN identifiers for GST InvoiceNow each need their own authorisation. From 1 January 2027, new SGUXN registrations require Corppass rather than a one-time PDF path.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Store EndpointID as the full Peppol ID (scheme + identifier). Legal UEN and GST number on the invoice body are separate fields — do not paste the <code>SGUEN</code> prefix into <code>PartyLegalEntity/CompanyID</code>. Validate the ID at onboarding, not at first send.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 11: PINT vs BIS ─── -->
+  <div class="kb-article reveal-group" id="pint">
+    <div class="kb-number reveal">11</div>
+    <span class="kb-tag reveal">Document standards</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">PINT vs BIS — and CustomizationID</h3>
+    <div class="kb-article-body reveal">
+      <p><strong>Peppol BIS Billing 3.0</strong> is the European EN 16931 billing profile still used widely in C4 markets. <strong>PINT (Peppol International)</strong> is the newer family of jurisdiction specialisations: PINT SG, PINT A-NZ, PINT JP, PINT AE. Same network, different document rules. An Access Point that only validates BIS will reject or mishandle a PINT invoice, and the reverse is also true.</p>
+      <p>The field that tells the receiver which rule set applies is <strong>CustomizationID</strong> (BT-24). Receivers that exact-match CustomizationID will treat a wrong value as a non-Peppol invoice even if the rest of the XML looks plausible.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>PINT SG billing</h5>
+        <p>Network invoices in Singapore use the PINT SG billing CustomizationID. Solution-extracted GST InvoiceNow documents that stay inside a tax-reporting path can use a LocalTaxInvoice specialisation — that specialisation must not be sent over AS4 as if it were a network invoice.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Schematron is additive</h5>
+        <p>PINT validation is Core rules plus jurisdiction rules. Skipping the country pack is how invoices pass a generic UBL check and still fail at the buyer's AP or the tax authority.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>PINT SG 1.4.x</h5>
+        <p>Published PINT SG artefacts in 2026 sit on the 1.4 line. Several GST business rules moved to fatal. Always load the current specialised release notes before changing a mapper — cached 1.3 assumptions fail silently until the first production reject.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Price decimals (SG)</h5>
+        <p>IRAS C5 rules on net price expect at most two decimal places. Rounding the price without scaling base quantity breaks the line-net equation. This is a document-layer rule, not an AS4 rule.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Choose CustomizationID by <em>lane</em> (network vs local tax extract), not by buyer country alone. Mixing LocalTaxInvoice onto an outbound AS4 invoice is a fast way to fail partner AP tests.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 12: MLS ─── -->
+  <div class="kb-article reveal-group" id="mls">
+    <div class="kb-number reveal">12</div>
+    <span class="kb-tag reveal">Status · Network</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">MLS — Message Level Status</h3>
+    <div class="kb-article-body reveal">
+      <p><strong>MLS</strong> is Peppol's message-level status layer. An AS4 Receipt proves the receiving Access Point accepted the bytes. MLS reports what happened to the business document afterwards — accepted, rejected, or still processing — so the sender is not left guessing after transport success.</p>
+      <p>OpenPeppol is rolling MLS into production on a staged timetable: receive capability and SMP registration of the MLS document type first, then mandatory sending. Exact dates move; treat 2027 as the window where MLS stops being optional for operating APs.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>Receipt ≠ MLS</h5>
+        <p>A signed AS4 Receipt is non-repudiation of receipt at the transport layer. MLS is a Peppol business document about processing outcome. Implementing one does not satisfy the other.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>SMP registration</h5>
+        <p>The receiving AP must publish the MLS document type on the SMP (service-provider identifier scheme). If the type is missing, partners cannot send you MLS even if your software can parse it.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Timing expectations</h5>
+        <p>MLS sending rules include latency targets (status within tens of minutes of the original message) and monthly reliability. A status job that runs once a night will miss those targets.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Do not confuse with IR/OR</h5>
+        <p>Invoice Response and Order Response are business acknowledgements between trading parties. MLS is network/AP status. Filing MLS as an Invoice Response is a classification bug, not a shortcut.</p>
+      </div>
+    </div>
+
+    <div class="kb-analogy reveal">
+      <strong>Analogy:</strong> AS4 Receipt = the courier signed for the parcel. MLS = the warehouse confirmed the contents were accepted or refused. Invoice Response = the buyer told the seller what they think of the invoice.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 13: SG C5 pipeline ─── -->
+  <div class="kb-article reveal-group" id="c5-sg">
+    <div class="kb-number reveal">13</div>
+    <span class="kb-tag reveal">Singapore · C5</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Singapore C5 pipeline — Peppol plus IRAS</h3>
+    <div class="kb-article-body reveal">
+      <p>Singapore InvoiceNow is two lanes on one invoice. Lane 1 is Peppol: C2 Access Point to C3 Access Point. Lane 2 is <strong>IRAS GST InvoiceNow (C5)</strong>: tax-relevant data forwarded to IRAS. An AP-only package can move documents on the network. C5 submission is a separate licensed capability (IRSP). Mixing the two in a sales conversation is how projects get scoped wrong.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>What C5 adds</h5>
+        <p>GST treatment codes, SGD tax totals on foreign-currency invoices (IRAS-approved FX — ECB daily rates are an accepted source), payload size limits, acknowledgement IDs, and polling until IRAS reaches a terminal status.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Acknowledgement is not success</h5>
+        <p>IRAS can return an acknowledgement while processing is still queued. Treat the acknowledgement as "received for processing". Poll until a terminal outcome. A 404 / no-record response is terminal, not a retry-forever condition.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Aggregation limits</h5>
+        <p>IRAS allows aggregation only for defined sources such as POS, STI, and PCP. Widening aggregation to ordinary B2B invoices is a reporting breach, not a convenience feature.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Oversized packages</h5>
+        <p>IRAS packages have a size cap. Embedded attachments inflate quickly. A compliant path submits, detects the size failure, strips attachments from the tax copy, and resubmits — while the Peppol copy can still carry the attachments.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Build C5 as a module beside the Access Point, not as a fork of AS4. One document layer, one C5 reporter, one poller with a call budget. See the <a href="/peppol-singapore" style="color:var(--pep-accent);font-weight:700;">Singapore Access Point page</a>.
+    </div>
+  </div>
+
 </div><!-- /kb-wrap -->
 
 <!-- ═══ CONTACT ═══ -->
@@ -594,7 +749,7 @@ const jsonLd = {
   <a href="mailto:hello@peppwise.com" class="contact-email reveal">hello@peppwise.com</a>
   <div class="contact-btns reveal">
     <a href="/peppol-singapore" class="btn btn-amber">Singapore Access Point</a>
-    <a href="https://calendly.com/tousif-md-amin-faisal/30min" target="_blank" rel="noopener" class="btn-ghost">Book a Discovery Call</a>
+    <a href="/connector" class="btn-ghost">Connector early access</a>
   </div>
 </div>
 

@@ -46,6 +46,22 @@ const jsonLd = {
             "@type": "Answer",
             "text": "SVDP (e-Invoice Special Voluntary Disclosure Programme) is a limited-time compliance channel using dedicated document versions (SVDP 1.2 without digital signature, SVDP 1.3 with digital signature) running until 31 December 2027. It is a special-case submission path, not the standard invoice flow."
           }
+        },
+        {
+          "@type": "Question",
+          "name": "How long can a Malaysia e-Invoice be cancelled?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IRBM allows cancellation only within 72 hours of validation. After that window the document stays valid and corrections must go through credit notes, debit notes, or refund notes that reference the original UUID."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Why do MyInvois submissions fail with TooFewItems?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IRBM rejects empty arrays on optional collections such as AllowanceCharge. Optional lists must be omitted from the payload entirely rather than sent as empty arrays."
+          }
         }
       ]
     }
@@ -196,6 +212,9 @@ const jsonLd = {
       <a href="#sandbox">Sandbox vs Production</a>
       <a href="#svdp">SVDP</a>
       <a href="#sdk-changes">Recent SDK Changes</a>
+      <a href="#lifecycle">UUID · 72h · notes</a>
+      <a href="#math">IRBM math</a>
+      <a href="#payload">Payload traps</a>
     </nav>
   </div>
 </div>
@@ -536,6 +555,115 @@ const jsonLd = {
 
     <div class="kb-note kb-note-practice reveal">
       <strong>Source of truth:</strong> This table is a working summary, not a live feed. For the complete, authoritative changelog, check IRBM's own <a href="https://sdk.myinvois.hasil.gov.my/sdk-1-0-release/" target="_blank" rel="noopener" style="color:var(--einv-accent);font-weight:700;">SDK release notes</a> before making integration decisions.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 11: Lifecycle ─── -->
+  <div class="kb-article reveal-group" id="lifecycle">
+    <div class="kb-number reveal">11</div>
+    <span class="kb-tag reveal">Lifecycle</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">UUID, 72-hour cancel, credit / debit notes</h3>
+    <div class="kb-article-body reveal">
+      <p>Once IRBM validates a document it assigns a <strong>UUID</strong> and a QR payload the buyer can use to verify the invoice. That UUID is the durable handle for later cancel, reject, and note references. Internal ERP numbers are not enough on their own once the document is on MyInvois.</p>
+      <p>Cancellation is only allowed within <strong>72 hours of validation</strong>. After that window the invoice stays valid. Corrections then go through Credit Note, Debit Note, or Refund Note documents that reference the original invoice by code and UUID.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>Cancel vs reject</h5>
+        <p>The supplier cancels within 72 hours. The buyer can reject within the same window. Both are state changes on a validated document — not the same as deleting a draft that never reached IRBM.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Timeouts are unknown</h5>
+        <p>A gateway timeout or HTTP 5xx in front of MyInvois does not prove rejection. Re-query document status by submission UID or UUID before telling a user the invoice failed. Treating timeout as reject causes duplicate submissions.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Notes need a real original</h5>
+        <p>A credit or debit note must point at a validated original. Resolve missing UUID from your store before submit. If duplicates exist at IRBM, the note must carry the UUID of the copy you intend to offset — not "the latest invoice with this number".</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>QR and UUID archival</h5>
+        <p>Persist UUID, long ID, validation timestamp, and QR payload with the source invoice. Support, audits, and note issuance all depend on being able to retrieve them without calling IRBM again.</p>
+      </div>
+    </div>
+
+    <div class="flow-row reveal" style="margin-top:1.8rem;">
+      <div class="flow-node">Submit</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node active">Valid + UUID</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">72h cancel window</div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-node">Notes only</div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Model document status as Submitted / Valid / Cancelled / Rejected / Invalid — never collapse timeout into Invalid. Operators will retry, and IRBM will then hold two validated copies of the same commercial invoice.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 12: Math ─── -->
+  <div class="kb-article reveal-group" id="math">
+    <div class="kb-number reveal">12</div>
+    <span class="kb-tag reveal">Totals</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">IRBM mathematical mapping</h3>
+    <div class="kb-article-body reveal">
+      <p>IRBM publishes official mathematical mappings. Schema-valid XML still fails if the totals do not follow those equations. The expensive bugs are double-counted discounts and tax computed on the wrong taxable amount.</p>
+    </div>
+
+    <table class="kb-table reveal">
+      <thead>
+        <tr>
+          <th>Amount</th>
+          <th>Rule</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Line extension</td><td>Quantity × price + line charge − line discount</td></tr>
+        <tr><td>Line tax</td><td>Taxable amount × rate. Taxable amount is the line net after discount/charge, not raw qty × price</td></tr>
+        <tr><td>Document line extension</td><td>Sum of line extensions</td></tr>
+        <tr><td>Allowance / charge totals</td><td>Document-level allowances and charges only — not a second copy of line discounts</td></tr>
+        <tr><td>Tax exclusive</td><td>Line extension − allowance total + charge total</td></tr>
+        <tr><td>Tax inclusive</td><td>Tax exclusive + total tax</td></tr>
+        <tr><td>Payable</td><td>Tax inclusive − prepayment + rounding</td></tr>
+      </tbody>
+    </table>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Count each discount or charge once — inside the line net <em>or</em> at document level, never both. Unit price in Malaysia may carry more than two decimals; do not apply Singapore's two-decimal net-price rule to MyInvois.
+    </div>
+  </div>
+
+  <!-- ─── ARTICLE 13: Payload traps ─── -->
+  <div class="kb-article reveal-group" id="payload">
+    <div class="kb-number reveal">13</div>
+    <span class="kb-tag reveal">API payload</span>
+    <h3 class="reveal" style="font-family:var(--font-head);font-size:clamp(1.5rem,2.8vw,2rem);font-weight:700;">Payload traps — empty arrays, size, classification</h3>
+    <div class="kb-article-body reveal">
+      <p>A large share of MyInvois rejects are payload-shape problems, not tax-policy problems. Three traps show up repeatedly in production integrations.</p>
+    </div>
+
+    <div class="kb-detail-grid reveal-group" style="margin-top:1.8rem;">
+      <div class="kb-detail-card reveal">
+        <h5>Empty arrays = TooFewItems</h5>
+        <p>IRBM rejects an empty array on optional collections such as line <code>AllowanceCharge</code>. If there is no discount, omit the element. Serializers that emit empty lists by default will fail invoices that have no allowances at all.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>250 KB submission split</h5>
+        <p>IRBM caps submission payload size (around 250 KB). High-volume or attachment-heavy documents need a split strategy before the API call, not after a 413/validation failure.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Classification code 004</h5>
+        <p>Code 004 marks a consolidated e-Invoice. Mixing 004 with ordinary line classification codes on the same invoice is a reject path. Keep consolidated documents on their own mapping branch.</p>
+      </div>
+      <div class="kb-detail-card reveal">
+        <h5>Tourism tax 03</h5>
+        <p>Tourism tax uses tax category 03 and often appears as a second tax subtotal on a line. Mappers that allow only one tax category per line will drop or collapse it. Re-emit 03 explicitly rather than summing it into SST.</p>
+      </div>
+    </div>
+
+    <div class="kb-note kb-note-practice reveal">
+      <strong>From practice:</strong> Validate payload shape locally: omit empty lists, enforce 72-hour clocks, refuse 004 mixed with other CLASS codes, and recompute totals from IRBM's equations before the first production submit.
     </div>
   </div>
 

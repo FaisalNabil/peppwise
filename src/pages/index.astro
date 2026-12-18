@@ -376,6 +376,10 @@ const jsonLd = {
         <span class="di-glyph">📖</span>
         <span class="di-label">Knowledge_Base.hlp</span>
       </a>
+      <a href="/connector" class="desktop-icon">
+        <span class="di-glyph">🔌</span>
+        <span class="di-label">Connector.exe</span>
+      </a>
       <a href="#contact" class="desktop-icon">
         <span class="di-glyph">✉️</span>
         <span class="di-label">Contact.eml</span>
@@ -388,13 +392,13 @@ const jsonLd = {
         <span class="os-controls" aria-hidden="true">– ▢ ✕</span>
       </div>
       <div class="os-body">
-        <div class="hero-tag">E-Invoice Integration Specialist</div>
+        <div class="hero-tag">Hosted Connector · Coming Soon</div>
         <h1>
           E-invoice infrastructure.<br>
           Any country. <em>Any model.</em>
         </h1>
         <p class="hero-sub">
-          I build e-invoicing integrations across Peppol C4 and C5 markets — Singapore InvoiceNow (IRAS C5), UAE eInvoicing (DCTCE / PINT AE) — and direct-clearance mandates like Malaysia's IRBM MyInvois. Personally built. Not just advised on.
+          Peppol C4/C5 and direct-clearance expertise — Singapore InvoiceNow, UAE DCTCE / PINT AE, Malaysia MyInvois — now productising as a <strong>hosted connector API</strong>. You call the API. We speak Peppol. Built by someone who has shipped Access Points, not slide decks.
         </p>
         <div class="hero-stats">
           <div class="hero-stat-inline">
@@ -411,8 +415,8 @@ const jsonLd = {
           </div>
         </div>
         <div class="hero-btns">
-          <a href="/peppol-singapore" class="btn btn-amber">Singapore AP →</a>
-          <a href="/peppol-uae" class="btn-ghost">UAE eInvoicing →</a>
+          <a href="/connector" class="btn btn-amber">Connector early access →</a>
+          <a href="/peppol-singapore" class="btn-ghost">Singapore AP →</a>
         </div>
       </div>
     </div>
@@ -657,32 +661,33 @@ const jsonLd = {
   </div>
 </div>
 
-<!-- ═══ ENGAGEMENT MODELS ═══ -->
+<!-- ═══ PRODUCT PATH ═══ -->
 <div class="section-wrap alt" id="engage">
   <div class="inner">
-    <div class="eyebrow eyebrow-muted reveal">Engagement</div>
-    <h2 class="reveal">Work with me <em>on your terms</em></h2>
-    <p class="lead reveal">I adapt to your business structure. Whether you need embedded e-invoicing expertise, scoped delivery, or a permanent hire — available across all models.</p>
+    <div class="eyebrow eyebrow-muted reveal">How To Engage</div>
+    <h2 class="reveal">Product first. <em>Hours last.</em></h2>
+    <p class="lead reveal">Peppwise is moving from one-off builds to a hosted connector. Engagements that do not feed the product get declined.</p>
 
     <div class="engage-grid reveal-group">
       <div class="os-window reveal">
-        <div class="os-titlebar">
+        <div class="os-titlebar os-titlebar-yellow">
           <span class="os-title">model_01.cfg</span>
-          <span class="os-controls" aria-hidden="true">– ▢ ✕</span>
+          <span class="engage-badge">Primary</span>
         </div>
         <div class="os-body">
-          <h3>Full-Time Hire</h3>
-          <p>Join your team as a dedicated Peppol and e-invoice specialist — embedded, fully aligned, and on-call. Ideal for companies mid-implementation or with continuous compliance requirements.</p>
+          <h3>Connector waitlist</h3>
+          <p>Hosted API — send/receive Peppol without running an Access Point. Sandbox first, then monthly + volume. Built for ISVs and platforms.</p>
+          <p style="margin-top:0.8rem;"><a href="/connector" class="mx-link mx-link-pep">Open connector page →</a></p>
         </div>
       </div>
       <div class="os-window reveal">
-        <div class="os-titlebar os-titlebar-yellow">
+        <div class="os-titlebar">
           <span class="os-title">model_02.cfg</span>
-          <span class="engage-badge">Most Popular</span>
+          <span class="os-controls" aria-hidden="true">– ▢ ✕</span>
         </div>
         <div class="os-body">
-          <h3>Part-Time / Retainer</h3>
-          <p>Consistent expert guidance without the full-time overhead. Monthly retainer or weekly hour packages. Perfect for companies that need steady e-invoicing support without headcount.</p>
+          <h3>Design partner</h3>
+          <p>Paid pilot with a real go-live. Setup fee. Your feedback shapes the API. No bespoke AS4 forks — only config and presets.</p>
         </div>
       </div>
       <div class="os-window reveal">
@@ -691,17 +696,17 @@ const jsonLd = {
           <span class="os-controls" aria-hidden="true">– ▢ ✕</span>
         </div>
         <div class="os-body">
-          <h3>Project-Based</h3>
-          <p>A defined scope, clear deliverables, and a fixed timeline. Best for one-time AP implementations, UAE readiness builds, readiness audits, or new-country rollouts. Fixed-price or milestone billing.</p>
+          <h3>Scoped build (rare)</h3>
+          <p>Only when the work lands in the product (country pack, mapping template). Fixed scope. Not open-ended consultancy retainers.</p>
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<Contact eyebrowClass="eyebrow-amber" buttonClass="btn-dark">
-  <Fragment slot="heading">Ready to build your<br><em>e-invoice integration?</em></Fragment>
-  <Fragment slot="lead">Whether you're onboarding a Singapore InvoiceNow Access Point, preparing for the UAE DCTCE mandate, or integrating Malaysia's MyInvois API — reach out. First consultation is complimentary.</Fragment>
+<Contact eyebrowClass="eyebrow-amber" buttonClass="btn-dark" buttonText="Join connector waitlist">
+  <Fragment slot="heading">Ready for a <em>pipe</em>, not a project?</Fragment>
+  <Fragment slot="lead">Early access and design-partner seats: say which countries, your stack, and go-live window. Or browse Singapore / UAE / Malaysia pages if you need mandate context first.</Fragment>
 </Contact>
 
 <script is:inline>
