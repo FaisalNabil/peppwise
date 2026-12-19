@@ -1,0 +1,63 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import LeadForm from '../components/LeadForm.astro';
+import { BOOKING_URL, CONTACT_EMAIL } from '../config';
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "ContactPage",
+  "name": "Contact Peppwise",
+  "url": "https://www.peppwise.com/contact",
+  "mainEntity": {
+    "@type": "Organization",
+    "name": "Peppwise",
+    "url": "https://www.peppwise.com",
+    "email": CONTACT_EMAIL
+  }
+};
+
+const steps = [
+  { n: '01', t: 'You send the context', d: 'Countries, system, document types and deadline. Error codes or sample payloads help if you have them.' },
+  { n: '02', t: 'Written first read', d: 'Within one business day: what is likely broken or missing, and what we need to confirm it. No sales call required.' },
+  { n: '03', t: 'Paid gap scan', d: 'A fixed-price review with a written report inside a week: ranked gaps, effort and acceptance tests.' },
+  { n: '04', t: 'Fixed-price fix', d: 'Three scoped options to close the gaps, then an optional retainer for mandate changes and certificate renewals.' },
+];
+---
+<BaseLayout
+  title="Start a Project: Peppol, MyInvois, ZATCA, KSeF Integration | Peppwise"
+  description="Send your countries, system and deadline. You get a written first read within one business day, then a fixed-price gap scan. NDA on request."
+  path="/contact"
+  active="contact"
+  jsonLd={jsonLd}
+>
+
+<section class="page-hero" style="padding-bottom:1rem;">
+  <div class="page-tag">Start a project</div>
+  <h1>Tell us what is blocking <em>go-live.</em></h1>
+  <p class="lead">Peppol Access Points, Peppol sending and receiving inside ERP and SaaS products, and clearance mandates (MyInvois, ZATCA, KSeF). Direct with the engineer who does the work, with no account managers in between.</p>
+  <p class="reviewed-note">Email: <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>{BOOKING_URL && <> · <a href={BOOKING_URL} target="_blank" rel="noopener">Book a 20-min call</a></>} · NDA on request</p>
+</section>
+
+<div class="section-wrap no-border" style="padding-top:1rem;">
+  <div class="inner">
+    <LeadForm buttonClass="btn-amber" buttonText="Send enquiry" />
+  </div>
+</div>
+
+<div class="section-wrap alt">
+  <div class="inner">
+    <div class="eyebrow eyebrow-amber reveal">What happens next</div>
+    <h2 class="reveal">From enquiry to <em>fixed price</em></h2>
+    <div class="grid-2 reveal-group" style="margin-top:2rem;">
+      {steps.map(s => (
+        <div class="card reveal">
+          <div class="card-meta">{s.n}</div>
+          <h3>{s.t}</h3>
+          <p>{s.d}</p>
+        </div>
+      ))}
+    </div>
+    <p class="reveal" style="margin-top:1.6rem;font-size:0.9rem;color:var(--text-muted);">Software vendors and integrators: white-label delivery is available. We work under your brand, and your client relationship stays yours. See <a href="/case-studies">case studies</a> or the <a href="/mandates">mandate tracker</a>.</p>
+  </div>
+</div>
+</BaseLayout>

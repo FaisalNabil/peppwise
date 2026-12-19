@@ -1,10 +1,14 @@
 ---
+import LeadForm from './LeadForm.astro';
+import { CONTACT_EMAIL } from '../config';
+
 interface Props {
   eyebrowClass: 'eyebrow-amber' | 'eyebrow-blue';
   buttonClass: 'btn-amber' | 'btn-blue' | 'btn-dark';
   buttonText?: string;
+  interest?: string;
 }
-const { eyebrowClass, buttonClass, buttonText = 'Send an Enquiry' } = Astro.props;
+const { eyebrowClass, buttonClass, buttonText = 'Send an Enquiry', interest = '' } = Astro.props;
 ---
 <!-- ═══ CONTACT ═══ -->
 <div class="contact-section" id="contact">
@@ -13,9 +17,6 @@ const { eyebrowClass, buttonClass, buttonText = 'Send an Enquiry' } = Astro.prop
   <p class="lead reveal" style="margin:0 auto 0.5rem;text-align:center;">
     <slot name="lead" />
   </p>
-  <a href="mailto:hello@peppwise.com" class="contact-email reveal">hello@peppwise.com</a>
-  <div class="contact-btns reveal">
-    <a href="mailto:hello@peppwise.com?subject=Peppwise%20Connector%20-%20early%20access" class:list={['btn', buttonClass]}>{buttonText}</a>
-    <a href="/connector" class="btn-ghost">Connector overview</a>
-  </div>
+  <a href={`mailto:${CONTACT_EMAIL}`} class="contact-email reveal">{CONTACT_EMAIL}</a>
+  <LeadForm buttonClass={buttonClass} buttonText={buttonText} interest={interest} />
 </div>

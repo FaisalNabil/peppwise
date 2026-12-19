@@ -1,6 +1,6 @@
 ---
 interface Props {
-  code: 'sg' | 'ae' | 'my' | 'au' | 'eu' | 'nz' | 'jp' | 'vn' | 'th';
+  code: string;
   class?: string;
 }
 const { code, class: className } = Astro.props;

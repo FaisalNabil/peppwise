@@ -1,5 +1,6 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
+import LeadForm from '../components/LeadForm.astro';
 
 const jsonLd = {
   "@context": "https://schema.org",
@@ -937,10 +938,7 @@ const jsonLd = {
     These articles cover the concepts. If you are implementing a Peppol integration — Access Point setup, PINT SG mapping, SG InvoiceNow onboarding — reach out directly.
   </p>
   <a href="mailto:hello@peppwise.com" class="contact-email reveal">hello@peppwise.com</a>
-  <div class="contact-btns reveal">
-    <a href="/peppol-singapore" class="btn btn-amber">Singapore Access Point</a>
-    <a href="/connector" class="btn-ghost">Connector early access</a>
-  </div>
+  <LeadForm buttonClass="btn-amber" interest="peppol-ap" />
 </div>
 
 </BaseLayout>

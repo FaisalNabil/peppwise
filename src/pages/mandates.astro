@@ -1,0 +1,78 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import Contact from '../components/Contact.astro';
+import Flag from '../components/Flag.astro';
+import { mandates, existingMarkets, LAST_REVIEWED } from '../data/mandates';
+
+const nextDate: Record<string, string> = {};
+for (const m of mandates) {
+  const upcoming = m.milestones.find(ms => ms.status === 'next');
+  nextDate[m.slug] = upcoming ? `${upcoming.date} · ${upcoming.label}` : 'In force';
+}
+
+const jsonLd = {
+  "@context": "https://schema.org",
+  "@type": "CollectionPage",
+  "name": "E-invoicing mandates tracker 2026–2028",
+  "url": "https://www.peppwise.com/mandates",
+  "description": "Country-by-country e-invoicing mandate dates and integration pitfalls: Belgium, France, Germany, Poland, Saudi Arabia, UAE, Singapore, Malaysia.",
+  "publisher": { "@type": "Organization", "name": "Peppwise", "url": "https://www.peppwise.com" }
+};
+---
+<BaseLayout
+  title="E-Invoicing Mandates 2026–2028: Country Tracker | Peppwise"
+  description="E-invoicing mandate dates and integration pitfalls by country: Belgium, France, Germany, Poland KSeF, Saudi ZATCA, UAE, Singapore and Malaysia. Reviewed December 2026."
+  path="/mandates"
+  active="mandates"
+  jsonLd={jsonLd}
+>
+
+<section class="page-hero">
+  <div class="page-tag">Mandate tracker</div>
+  <h1>Every e-invoicing deadline that <em>moves your roadmap.</em></h1>
+  <p class="lead">Peppol, clearance and hybrid mandates in one place, with what is in force, what comes next, and where integrations actually break. Written for ERP vendors, SaaS platforms and finance teams that have to ship, not just comply on paper.</p>
+  <p class="reviewed-note">Last reviewed {LAST_REVIEWED}.</p>
+</section>
+
+<div class="section-wrap no-border">
+  <div class="inner">
+    <div class="grid-3 reveal-group">
+      {mandates.map(m => (
+        <a href={`/mandates/${m.slug}`} class="card card-amber reveal">
+          <div class="card-meta">{m.model}</div>
+          <h3><Flag code={m.flag} /> {m.country}</h3>
+          <p>{m.network}</p>
+          <p style="margin-top:0.6rem;color:var(--text-primary);font-weight:500;">Next: {nextDate[m.slug]}</p>
+        </a>
+      ))}
+      {existingMarkets.map(e => (
+        <a href={e.href} class="card card-blue reveal">
+          <div class="card-meta" style="color:var(--einv-accent);">{e.model}</div>
+          <h3><Flag code={e.flag} /> {e.country}</h3>
+          <p style="color:var(--text-primary);font-weight:500;">{e.status}</p>
+        </a>
+      ))}
+    </div>
+  </div>
+</div>
+
+<div class="section-wrap alt">
+  <div class="inner grid-2">
+    <div>
+      <div class="eyebrow eyebrow-amber reveal">Three models</div>
+      <h2 class="reveal">Same invoice. <em>Different pipes.</em></h2>
+      <p class="lead reveal">Peppol (decentralised) markets exchange documents between Access Points. Clearance markets (MyInvois, KSeF, ZATCA) need the tax authority's approval before the invoice is valid. Hybrid markets (France) route through certified platforms and also report data. Your architecture choice depends on which mix you sell into.</p>
+    </div>
+    <div>
+      <div class="eyebrow eyebrow-amber reveal">For software vendors</div>
+      <h2 class="reveal">One data model, <em>many mandates</em></h2>
+      <p class="lead reveal">Most rework comes from treating each country as a separate project. A canonical invoice model with per-country adapters (Peppol BIS/PINT, MyInvois, FA(3), ZATCA UBL) keeps each new mandate to a mapping exercise instead of a rewrite.</p>
+    </div>
+  </div>
+</div>
+
+<Contact eyebrowClass="eyebrow-amber" buttonClass="btn-amber" buttonText="Request a readiness scan">
+  <Fragment slot="heading">Which mandates <em>hit you next?</em></Fragment>
+  <Fragment slot="lead">Name the countries, your system and the deadline. You get a written first read within one business day.</Fragment>
+</Contact>
+</BaseLayout>
