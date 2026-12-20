@@ -77,26 +77,35 @@ const jsonLd = {
 .hero-desk {
   flex: 1;
   position: relative;
-  min-height: 620px;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: clamp(1rem, 2.5vw, 3rem);
+  align-items: center;
+  padding: 1.5rem clamp(1rem, 2vw, 1.6rem) 2.5rem;
 }
+/* Icons fill top-down and wrap into a new column instead of running under the taskbar. */
 .hero-desk .desktop-icons {
-  position: absolute;
-  left: 1.6rem; top: 2rem;
+  display: grid;
+  grid-auto-flow: column;
+  grid-template-rows: repeat(auto-fill, minmax(84px, auto));
+  max-height: calc(100svh - 58px - 62px - 4rem);
+  gap: 0.35rem 0.5rem;
+  align-self: start;
+  position: relative;
   z-index: 5;
 }
-.hero-window { position: absolute; }
-#win-welcome {
-  left: clamp(130px, 12vw, 200px);
-  top: 7%;
-  width: min(620px, 56vw);
-  z-index: 10;
+.hero-stage {
+  display: flex; flex-wrap: wrap;
+  align-items: flex-start; justify-content: space-between;
+  gap: 1.8rem;
+  width: 100%; max-width: 1240px;
+  margin-inline: auto;
+  min-width: 0;
 }
-#win-coverage {
-  right: 3%;
-  top: 42%;
-  width: min(420px, 36vw);
-  z-index: 11;
-}
+.hero-window { position: relative; }
+#win-welcome { flex: 1 1 520px; max-width: 660px; z-index: 10; }
+#win-coverage { flex: 0 1 380px; max-width: 440px; z-index: 11; }
+#hero-desk .hero-window.is-dragged { position: absolute; margin: 0; }
 .os-draggable .os-titlebar { cursor: grab; }
 .os-draggable .os-titlebar:active { cursor: grabbing; }
 
@@ -309,9 +318,20 @@ const jsonLd = {
 .contact-btns { display: flex; justify-content: center; gap: 1rem; flex-wrap: wrap; }
 
 /* ─── RESPONSIVE ─── */
-@media (max-width: 1100px) {
-  #win-welcome { width: min(560px, 58vw); left: 130px; }
-  #win-coverage { width: min(400px, 40vw); top: 48%; }
+@media (min-width: 1180px) {
+  #win-coverage { margin-top: clamp(2rem, 18vh, 13rem); }
+}
+@media (min-width: 1800px) {
+  .hero-stage { max-width: 1400px; }
+  #win-welcome { max-width: 800px; }
+  #win-coverage { flex-basis: 460px; max-width: 500px; }
+  .hero h1 { font-size: 3.6rem; }
+  .hero-sub { font-size: 1.05rem; }
+}
+@media (min-width: 901px) and (max-height: 820px) {
+  .hero-desk .desktop-icons { grid-template-rows: repeat(auto-fill, minmax(72px, auto)); gap: 0.15rem 0.4rem; }
+  .desktop-icon { padding: 0.3rem 0.3rem; gap: 0.25rem; }
+  .desktop-icon .di-glyph { width: 34px; height: 34px; }
 }
 @media (max-width: 1024px) {
   .proof-grid { grid-template-columns: 1fr; }
@@ -319,14 +339,15 @@ const jsonLd = {
 }
 @media (max-width: 900px) {
   .hero { min-height: 0; }
-  .hero-desk { min-height: 0; padding: 1.5rem 1.5rem 2rem; }
+  .hero-desk { display: block; padding: 1.5rem 1.5rem 2rem; }
   .hero-desk .desktop-icons {
-    position: static;
-    flex-direction: row; flex-wrap: wrap;
+    display: flex; flex-direction: row; flex-wrap: wrap;
+    max-height: none;
     margin-bottom: 1.5rem;
   }
   .desktop-icon { width: 84px; padding: 0.45rem 0.3rem; }
-  .hero-window { position: static; width: 100% !important; }
+  .hero-stage { display: block; }
+  .hero-window { position: static; width: 100% !important; max-width: none; }
   #win-welcome { margin-bottom: 1.2rem; }
   .os-draggable .os-titlebar { cursor: default; }
   .cred-grid { grid-template-columns: 1fr; gap: 2.5rem; }
@@ -386,6 +407,7 @@ const jsonLd = {
       </a>
     </div>
 
+    <div class="hero-stage">
     <div class="os-window os-draggable hero-window" id="win-welcome">
       <div class="os-titlebar">
         <span class="os-title">welcome.exe</span>
@@ -450,6 +472,7 @@ const jsonLd = {
           </a>
         </div>
       </div>
+    </div>
     </div>
 
   </div>
@@ -722,7 +745,32 @@ const jsonLd = {
   setInterval(tickClock, 30000);
 
   // draggable hero windows (desktop only)
-  const deskMq = window.matchMedia('(min-width: 900px)');
+  const deskMq = window.matchMedia('(min-width: 901px)');
+  const deskEl = document.getElementById('hero-desk');
+  function pinWindows() {
+    if (deskEl.classList.contains('is-pinned')) return;
+    const d = deskEl.getBoundingClientRect();
+    const wins = [...deskEl.querySelectorAll('.hero-window')];
+    const rects = wins.map(w => w.getBoundingClientRect());
+    deskEl.style.minHeight = d.height + 'px';
+    wins.forEach((w, i) => {
+      w.style.left = (rects[i].left - d.left) + 'px';
+      w.style.top = (rects[i].top - d.top) + 'px';
+      w.style.width = rects[i].width + 'px';
+      w.classList.add('is-dragged');
+    });
+    deskEl.classList.add('is-pinned');
+  }
+  function unpinWindows() {
+    deskEl.classList.remove('is-pinned');
+    deskEl.style.minHeight = '';
+    deskEl.querySelectorAll('.hero-window').forEach(w => {
+      w.classList.remove('is-dragged');
+      w.style.left = w.style.top = w.style.width = '';
+    });
+  }
+  deskMq.addEventListener('change', unpinWindows);
+  window.addEventListener('resize', () => { if (deskEl.classList.contains('is-pinned')) unpinWindows(); });
   let topZ = 30;
   function bringToFront(win) {
     topZ++;
@@ -738,7 +786,8 @@ const jsonLd = {
       if (!deskMq.matches) return;
       if (e.target.closest('a, button')) return;
       e.preventDefault();
-      const desk = document.getElementById('hero-desk').getBoundingClientRect();
+      pinWindows();
+      const desk = deskEl.getBoundingClientRect();
       const r = win.getBoundingClientRect();
       const ox = e.clientX - r.left, oy = e.clientY - r.top;
       function move(ev) {
@@ -748,7 +797,6 @@ const jsonLd = {
         y = Math.max(0, Math.min(y, desk.height - 50));
         win.style.left = x + 'px';
         win.style.top = y + 'px';
-        win.style.right = 'auto';
       }
       function up() {
         document.removeEventListener('pointermove', move);
